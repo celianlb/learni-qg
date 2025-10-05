@@ -155,6 +155,24 @@ export class MissionRepository {
       skills: mission.skills.map((s) => s.skill),
     });
   }
+
+  /**
+   * Trouve une candidature pour une mission et un formateur
+   */
+  async findApplicationByMissionAndTrainer(
+    missionId: string,
+    trainerId: string
+  ): Promise<Application | null> {
+    const application = await prisma.application.findUnique({
+      where: {
+        missionId_trainerId: { missionId, trainerId },
+      },
+    });
+
+    if (!application) return null;
+
+    return ApplicationSchema.parse(application);
+  }
 }
 
 /**

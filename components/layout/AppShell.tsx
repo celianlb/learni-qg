@@ -21,6 +21,7 @@ import {
   Settings,
   Users,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -64,7 +65,16 @@ function DesktopSidebar() {
   const pathname = usePathname();
   return (
     <aside className="hidden md:flex md:w-64 md:flex-col md:border-r">
-      <div className="p-4 text-base font-semibold" style={{ color: "#4A6CF6" }}>Skool</div>
+      <div className="p-4 text-base text-white font-bold">
+        <Image
+          src="/logo.png"
+          alt="Logo"
+          width={32}
+          height={32}
+          className="inline-block mr-2 rounded-md"
+        />
+        Learni QG
+      </div>
       <Separator />
       <ScrollArea className="flex-1 p-2">
         <nav className="space-y-1">
@@ -103,7 +113,7 @@ function MobileTopbar() {
         </SheetTrigger>
         <SheetContent side="left" className="p-0 w-64">
           <SheetHeader className="p-4">
-            <SheetTitle>Mon SaaS</SheetTitle>
+            <SheetTitle>Learni QG</SheetTitle>
           </SheetHeader>
           <Separator />
           <ScrollArea className="h-[calc(100vh-4rem)] p-2">
