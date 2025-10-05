@@ -79,3 +79,35 @@ export async function deleteFile(path: string): Promise<void> {
     throw new Error("FILE_DELETE_FAILED");
   }
 }
+
+/**
+ * Upload un document et retourne le path (pas d'URL signée car stocké en DB)
+ */
+export async function uploadDocument(
+  filePath: string,
+  buffer: Buffer,
+  contentType: string
+): Promise<string> {
+  const bucket = env.SUPABASE_STORAGE_BUCKET;
+
+  const { data, error } = await supabase.storage.from(bucket).upload(filePath, buffer, {
+    contentType,
+    upsert: true, // Remplace si existe déjà
+  });
+
+  if (error) {
+    console.error("Supabase document upload error:", error);
+    throw new Error("DOCUMENT_UPLOAD_FAILED");
+  }
+
+  // Retourner le chemin complet (sera utilisé pour générer des URLs signées)
+  return data.path;
+}
+
+// Export objet pour faciliter les imports
+export const supabaseStorage = {
+  uploadFile,
+  getSignedUrl,
+  deleteFile,
+  uploadDocument,
+};

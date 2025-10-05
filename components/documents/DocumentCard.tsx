@@ -13,9 +13,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Upload, CheckCircle, AlertCircle, Clock, FileText, Calendar as CalendarIcon, Eye } from "lucide-react";
+import { Upload, CheckCircle, AlertCircle, Clock, FileText, Calendar as CalendarIcon, Eye, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
+import { uploadDocument } from "@/app/actions/document.actions";
+import { useRouter } from "next/navigation";
 
 type DocumentType = {
   id: string;
@@ -44,10 +46,12 @@ type Props = {
 };
 
 export function DocumentCard({ documentType, document, trainerId }: Props) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [issuedAt, setIssuedAt] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const getStatusInfo = () => {
     if (!document) {
@@ -108,15 +112,31 @@ export function DocumentCard({ documentType, document, trainerId }: Props) {
     if (!file) return;
 
     setUploading(true);
-    // TODO: Implémenter l'upload via Server Action
-    console.log({ file, issuedAt, trainerId, typeId: documentType.id });
+    setError(null);
 
-    setTimeout(() => {
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("typeId", documentType.id);
+      if (issuedAt) {
+        formData.append("issuedAt", issuedAt);
+      }
+
+      const result = await uploadDocument(formData);
+
+      if (result.success) {
+        setOpen(false);
+        setFile(null);
+        setIssuedAt("");
+        router.refresh();
+      } else {
+        setError(result.error);
+      }
+    } catch (err) {
+      setError("Une erreur inattendue s'est produite");
+    } finally {
       setUploading(false);
-      setOpen(false);
-      setFile(null);
-      setIssuedAt("");
-    }, 1000);
+    }
   };
 
   const statusInfo = getStatusInfo();
@@ -205,6 +225,7 @@ export function DocumentCard({ documentType, document, trainerId }: Props) {
                 issuedAt={issuedAt}
                 setIssuedAt={setIssuedAt}
                 uploading={uploading}
+                error={error}
                 handleSubmit={handleSubmit}
               />
             </Dialog>
@@ -232,6 +253,7 @@ export function DocumentCard({ documentType, document, trainerId }: Props) {
               issuedAt={issuedAt}
               setIssuedAt={setIssuedAt}
               uploading={uploading}
+              error={error}
               handleSubmit={handleSubmit}
             />
           </Dialog>
@@ -249,6 +271,7 @@ function UploadDialog({
   issuedAt,
   setIssuedAt,
   uploading,
+  error,
   handleSubmit,
 }: {
   documentType: DocumentType;
@@ -258,6 +281,7 @@ function UploadDialog({
   issuedAt: string;
   setIssuedAt: (date: string) => void;
   uploading: boolean;
+  error: string | null;
   handleSubmit: (e: React.FormEvent) => void;
 }) {
   return (
@@ -307,9 +331,22 @@ function UploadDialog({
           </div>
         )}
 
+        {error && (
+          <div className="p-3 rounded-lg border border-destructive/20 bg-destructive/5">
+            <p className="text-sm text-destructive">{error}</p>
+          </div>
+        )}
+
         <div className="flex gap-2">
           <Button type="submit" disabled={!file || uploading} className="flex-1 bg-primary hover:bg-primary/90">
-            {uploading ? "Téléchargement..." : "Télécharger"}
+            {uploading ? (
+              <>
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                Téléchargement...
+              </>
+            ) : (
+              "Télécharger"
+            )}
           </Button>
         </div>
       </form>
