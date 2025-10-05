@@ -1,0 +1,28 @@
+{
+  "model": "claude-3.5-sonnet",
+  "permissions": {
+    "allow": [
+      "Bash(pnpm run lint)",
+      "Bash(pnpm run typecheck)",
+      "Bash(pnpm run test:*)",
+      "Bash(pnpm test:*)"
+    ],
+    "ask": [
+      "Bash(pnpm prisma migrate:*)",
+      "Bash(pnpm prisma db:*)",
+      "Bash(pnpm run build)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./secrets/**)",
+      "Read(./node_modules/**)",
+      "Read(./.next/**)"
+    ]
+  },
+  "env": {
+    "NEXT_TELEMETRY_DISABLED": "1"
+  }
+}

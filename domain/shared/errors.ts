@@ -1,0 +1,49 @@
+/**
+ * Codes d'erreur métier stables
+ */
+export const ErrorCode = {
+  // Auth & permissions
+  UNAUTHORIZED: "UNAUTHORIZED",
+  FORBIDDEN: "FORBIDDEN",
+  USER_NOT_FOUND: "USER_NOT_FOUND",
+  TRAINER_PROFILE_NOT_FOUND: "TRAINER_PROFILE_NOT_FOUND",
+
+  // Missions
+  MISSION_NOT_FOUND: "MISSION_NOT_FOUND",
+  MISSION_NOT_PUBLISHED: "MISSION_NOT_PUBLISHED",
+  ALREADY_APPLIED: "ALREADY_APPLIED",
+  APPLICATION_NOT_FOUND: "APPLICATION_NOT_FOUND",
+
+  // Documents
+  DOCS_MISSING: "DOCS_MISSING",
+  DOCS_EXPIRED: "DOCS_EXPIRED",
+  DOCUMENT_NOT_FOUND: "DOCUMENT_NOT_FOUND",
+  DOCUMENT_TYPE_NOT_FOUND: "DOCUMENT_TYPE_NOT_FOUND",
+
+  // Invoices
+  INVOICE_NOT_FOUND: "INVOICE_NOT_FOUND",
+  INVOICE_ATTACHMENTS_MISSING: "INVOICE_ATTACHMENTS_MISSING",
+  INVOICE_CANNOT_BE_EDITED: "INVOICE_CANNOT_BE_EDITED",
+
+  // Validation
+  INVALID_INPUT: "INVALID_INPUT",
+  RATE_OUT_OF_RANGE: "RATE_OUT_OF_RANGE",
+  DATE_CONFLICT: "DATE_CONFLICT",
+
+  // Upload
+  FILE_UPLOAD_FAILED: "FILE_UPLOAD_FAILED",
+  FILE_DELETE_FAILED: "FILE_DELETE_FAILED",
+  SIGNED_URL_GENERATION_FAILED: "SIGNED_URL_GENERATION_FAILED",
+} as const;
+
+export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
+
+export class DomainError extends Error {
+  constructor(
+    public code: ErrorCode,
+    message?: string
+  ) {
+    super(message || code);
+    this.name = "DomainError";
+  }
+}

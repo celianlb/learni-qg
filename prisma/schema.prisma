@@ -1,0 +1,374 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ────────────────────────────────────────────────────────────
+// Users & Auth
+// ────────────────────────────────────────────────────────────
+
+enum UserRole {
+  ADMIN
+  TRAINER
+  STAFF
+}
+
+model User {
+  id        String   @id // Clerk user ID
+  email     String   @unique
+  role      UserRole @default(TRAINER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  trainer       Trainer?
+  notifications Notification[]
+
+  @@index([email])
+  @@index([role])
+}
+
+// ────────────────────────────────────────────────────────────
+// Trainers & Skills
+// ────────────────────────────────────────────────────────────
+
+model Trainer {
+  id           String  @id @default(cuid())
+  userId       String  @unique
+  user         User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  firstName    String
+  lastName     String
+  phone        String?
+  address      String?
+  biography    String?
+  headline     String?
+  availability String? // JSON or text describing availability
+  languages    String? // JSON array of languages
+  rating       Float   @default(0)
+  isVerified   Boolean @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  trainerSkills TrainerSkill[]
+  applications  Application[]
+  assignments   Assignment[]
+  documents     TrainerDocument[]
+  invoices      Invoice[]
+
+  @@index([userId])
+  @@index([isVerified])
+}
+
+model Skill {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  slug      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  trainerSkills TrainerSkill[]
+  missions      MissionSkill[]
+
+  @@index([slug])
+}
+
+enum SkillLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+  EXPERT
+}
+
+model TrainerSkill {
+  trainerId String
+  trainer   Trainer    @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+  skillId   String
+  skill     Skill      @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  level     SkillLevel @default(INTERMEDIATE)
+  createdAt DateTime   @default(now())
+
+  @@id([trainerId, skillId])
+  @@index([trainerId])
+  @@index([skillId])
+}
+
+// ────────────────────────────────────────────────────────────
+// Missions & Applications
+// ────────────────────────────────────────────────────────────
+
+enum MissionStatus {
+  DRAFT
+  PUBLISHED
+  UNDER_REVIEW
+  ASSIGNED
+  IN_PROGRESS
+  DONE
+  CANCELLED
+  BILLED
+  PAID
+}
+
+enum LocationType {
+  REMOTE
+  ONSITE
+  HYBRID
+}
+
+enum RateType {
+  DAILY
+  HOURLY
+}
+
+model Mission {
+  id            String         @id @default(cuid())
+  title         String
+  description   String
+  client        String
+  locationType  LocationType   @default(ONSITE)
+  address       String?
+  rate          Float
+  rateType      RateType       @default(DAILY)
+  currency      String         @default("EUR")
+  startDate     DateTime
+  endDate       DateTime
+  sessionsCount Int            @default(1)
+  status        MissionStatus  @default(DRAFT)
+  createdBy     String // User ID (Admin)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  skills       MissionSkill[]
+  sessions     MissionSession[]
+  applications Application[]
+  assignments  Assignment[]
+  invoices     Invoice[]
+
+  @@index([status])
+  @@index([startDate])
+  @@index([createdBy])
+}
+
+model MissionSkill {
+  missionId String
+  mission   Mission @relation(fields: [missionId], references: [id], onDelete: Cascade)
+  skillId   String
+  skill     Skill   @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([missionId, skillId])
+  @@index([missionId])
+  @@index([skillId])
+}
+
+enum SessionStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+model MissionSession {
+  id        String        @id @default(cuid())
+  missionId String
+  mission   Mission       @relation(fields: [missionId], references: [id], onDelete: Cascade)
+  date      DateTime
+  startTime String // HH:mm format
+  endTime   String // HH:mm format
+  room      String?
+  url       String?
+  status    SessionStatus @default(SCHEDULED)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@unique([missionId, date, startTime])
+  @@index([missionId])
+  @@index([date])
+  @@index([status])
+}
+
+enum ApplicationStatus {
+  PENDING
+  SHORTLISTED
+  REJECTED
+  WITHDRAWN
+  ACCEPTED
+}
+
+model Application {
+  id           String            @id @default(cuid())
+  missionId    String
+  mission      Mission           @relation(fields: [missionId], references: [id], onDelete: Cascade)
+  trainerId    String
+  trainer      Trainer           @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+  coverNote    String?
+  expectedRate Float?
+  status       ApplicationStatus @default(PENDING)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  @@unique([missionId, trainerId])
+  @@index([missionId])
+  @@index([trainerId])
+  @@index([status])
+}
+
+enum AssignmentStatus {
+  PENDING_SIGNATURE
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+model Assignment {
+  id          String           @id @default(cuid())
+  missionId   String
+  mission     Mission          @relation(fields: [missionId], references: [id], onDelete: Cascade)
+  trainerId   String
+  trainer     Trainer          @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+  contractUrl String?
+  status      AssignmentStatus @default(PENDING_SIGNATURE)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@unique([missionId, trainerId])
+  @@index([missionId])
+  @@index([trainerId])
+  @@index([status])
+}
+
+// ────────────────────────────────────────────────────────────
+// Documents & Compliance
+// ────────────────────────────────────────────────────────────
+
+model DocumentType {
+  id           String  @id @default(cuid())
+  code         String  @unique // CNI, B3, INSEE, VIGILANCE, RIB, CV, DIPLOME, RCPRO, NDA
+  displayName  String
+  required     Boolean @default(true)
+  validityDays Int? // null means no expiration
+
+  documents TrainerDocument[]
+
+  @@index([code])
+}
+
+enum DocumentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  EXPIRED
+}
+
+model TrainerDocument {
+  id           String         @id @default(cuid())
+  trainerId    String
+  trainer      Trainer        @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+  typeId       String
+  type         DocumentType   @relation(fields: [typeId], references: [id], onDelete: Restrict)
+  fileUrl      String
+  issuedAt     DateTime?
+  expiresAt    DateTime?
+  status       DocumentStatus @default(PENDING)
+  reviewerId   String? // User ID (Admin/Staff)
+  reviewNotes  String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@index([trainerId])
+  @@index([typeId])
+  @@index([status])
+  @@index([expiresAt])
+}
+
+// ────────────────────────────────────────────────────────────
+// Invoices & Billing
+// ────────────────────────────────────────────────────────────
+
+enum InvoiceStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  PAID
+}
+
+model Invoice {
+  id          String        @id @default(cuid())
+  trainerId   String
+  trainer     Trainer       @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+  missionId   String
+  mission     Mission       @relation(fields: [missionId], references: [id], onDelete: Restrict)
+  number      String        @unique
+  issueDate   DateTime
+  dueDate     DateTime
+  amountHT    Float
+  vatRate     Float         @default(0.20)
+  amountTTC   Float
+  currency    String        @default("EUR")
+  status      InvoiceStatus @default(DRAFT)
+  pdfUrl      String?
+  reviewerId  String? // User ID (Admin)
+  reviewNotes String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  attachments InvoiceAttachment[]
+  payout      Payout?
+
+  @@index([trainerId])
+  @@index([missionId])
+  @@index([status])
+  @@index([number])
+}
+
+enum AttachmentType {
+  SUPPORT
+  EMARGEMENT
+  AUTRE
+}
+
+model InvoiceAttachment {
+  id        String         @id @default(cuid())
+  invoiceId String
+  invoice   Invoice        @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  type      AttachmentType
+  fileUrl   String
+  createdAt DateTime       @default(now())
+
+  @@index([invoiceId])
+  @@index([type])
+}
+
+model Payout {
+  id        String   @id @default(cuid())
+  invoiceId String   @unique
+  invoice   Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  paidAt    DateTime
+  method    String // VIREMENT, CHEQUE, etc.
+  reference String?
+  createdAt DateTime @default(now())
+
+  @@index([paidAt])
+}
+
+// ────────────────────────────────────────────────────────────
+// Notifications
+// ────────────────────────────────────────────────────────────
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String // APPLICATION_STATUS_CHANGED, DOCUMENT_REVIEWED, INVOICE_REVIEWED, etc.
+  payload   String // JSON
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([readAt])
+  @@index([createdAt])
+}
