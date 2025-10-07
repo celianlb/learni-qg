@@ -1,21 +1,21 @@
-import { Mission } from "@/domain/mission/schema";
+import { PlanningNotion } from "@/data/repositories/planning.notion.repository";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { ArrowRight, Calendar, MapPin } from "lucide-react";
 import Link from "next/link";
 
 type Props = {
-  mission: Mission;
+  mission: PlanningNotion;
 };
 
 export function MissionCard({ mission }: Props) {
   const getLocationBadge = () => {
-    if (mission.locationType === "REMOTE") {
+    if (mission.status === "Distanciel") {
       return (
         <span className="text-xs text-primary font-medium">À distance</span>
       );
     }
-    if (mission.locationType === "ONSITE") {
+    if (mission.status === "Présentiel") {
       return (
         <span className="text-xs text-muted-foreground font-medium">
           Sur site
@@ -23,7 +23,9 @@ export function MissionCard({ mission }: Props) {
       );
     }
     return (
-      <span className="text-xs text-muted-foreground font-medium">Hybride</span>
+      <span className="text-xs text-muted-foreground font-medium">
+        {mission.status || "N/A"}
+      </span>
     );
   };
 
@@ -34,66 +36,61 @@ export function MissionCard({ mission }: Props) {
         <div className="flex items-start justify-between gap-3 mb-3">
           <div className="flex-1 min-w-0">
             <h3 className="font-semibold text-foreground text-base line-clamp-2 group-hover:text-primary transition-colors">
-              {mission.title}
+              {mission.nom}
             </h3>
-            <p className="text-sm text-muted-foreground mt-1">
-              {mission.client}
-            </p>
+            {mission.niveau && (
+              <p className="text-sm text-muted-foreground mt-1">
+                Niveau: {mission.niveau}
+              </p>
+            )}
           </div>
           {getLocationBadge()}
         </div>
 
         {/* Description */}
-        <p className="text-sm text-muted-foreground line-clamp-2 mb-4">
-          {mission.description}
-        </p>
+        {mission.commentaire && (
+          <p className="text-sm text-muted-foreground line-clamp-2 mb-4">
+            {mission.commentaire}
+          </p>
+        )}
 
         {/* Info Grid */}
         <div className="space-y-2 mb-4">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Calendar className="h-4 w-4" />
-            <span>
-              {format(mission.startDate, "d MMM", { locale: fr })} -{" "}
-              {format(mission.endDate, "d MMM yyyy", { locale: fr })}
-            </span>
-          </div>
+          {mission.date && (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Calendar className="h-4 w-4" />
+              <span>{format(mission.date, "d MMM yyyy", { locale: fr })}</span>
+            </div>
+          )}
 
-          {mission.address && (
+          {mission.adresse && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <MapPin className="h-4 w-4" />
-              <span className="line-clamp-1">{mission.address}</span>
+              <span className="line-clamp-1">{mission.adresse}</span>
+            </div>
+          )}
+
+          {mission.horaire && (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <span className="font-medium">Horaire:</span>
+              <span>{mission.horaire}</span>
             </div>
           )}
         </div>
 
-        {/* Skills */}
-        {mission.skills && mission.skills.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 mb-4">
-            {mission.skills.slice(0, 3).map((skill) => (
-              <span
-                key={skill.id}
-                className="inline-flex text-white items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-accent/20 "
-              >
-                {skill.name}
-              </span>
-            ))}
-            {mission.skills.length > 3 && (
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-muted text-muted-foreground">
-                +{mission.skills.length - 3}
-              </span>
-            )}
-          </div>
-        )}
-
         {/* Footer */}
         <div className="flex items-center justify-between pt-3 border-t border-border">
           <div>
-            <span className="text-lg font-bold text-primary">
-              {mission.rate}€
-            </span>
-            <span className="text-sm text-muted-foreground ml-1">
-              / {mission.rateType === "DAILY" ? "jour" : "heure"}
-            </span>
+            {mission.tjmFormateur ? (
+              <>
+                <span className="text-lg font-bold text-primary">
+                  {mission.tjmFormateur}€
+                </span>
+                <span className="text-sm text-muted-foreground ml-1">/ jour</span>
+              </>
+            ) : (
+              <span className="text-sm text-muted-foreground">TJM à définir</span>
+            )}
           </div>
           <div className="flex items-center gap-1.5 text-primary text-sm font-medium group-hover:gap-2 transition-all">
             Voir plus

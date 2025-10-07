@@ -150,12 +150,14 @@ type TrainerWithSkills = {
 /**
  * Récupère le profil trainer de l'utilisateur authentifié
  * Crée le profil si nécessaire (première connexion)
+ * Les admins peuvent aussi accéder au dashboard formateur
  */
 export async function requireTrainerProfile(): Promise<{
   user: AuthUser;
   trainer: TrainerWithSkills;
 }> {
-  const user = await requireTrainer();
+  // Permettre aux admins et trainers d'accéder
+  const user = await requireRole(["TRAINER", "ADMIN", "STAFF"]);
   const clerkUser = await currentUser();
 
   if (!clerkUser) {

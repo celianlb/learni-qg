@@ -3,11 +3,15 @@
 import { requireTrainerProfile } from "@/lib/auth";
 import { missionRepository, applicationRepository } from "@/data/repositories/mission.repository";
 import { documentTypeRepository, trainerDocumentRepository } from "@/data/repositories/document.repository";
+import { planningNotionRepository } from "@/data/repositories/planning.notion.repository";
 import { ApplyToMissionInputSchema } from "@/domain/mission/schema";
 import { canApplyToMission, validateApplication } from "@/domain/mission/use-cases";
 import { isTrainerCompliant } from "@/domain/documents/use-cases";
 import { DomainError, ErrorCode } from "@/domain/shared/errors";
 import { revalidateTag } from "next/cache";
+import { sendEmail, buildApplicationNotificationEmail } from "@/adapters/email.resend";
+import { format } from "date-fns";
+import { fr } from "date-fns/locale";
 
 type ActionResult<T> =
   | { success: true; data: T }
@@ -27,9 +31,9 @@ export async function applyToMission(
     const validated = ApplyToMissionInputSchema.parse(input);
     validateApplication(validated);
 
-    // 3. Récupérer la mission
-    const mission = await missionRepository.findById(validated.missionId);
-    if (!mission) {
+    // 3. Récupérer la mission depuis Notion
+    const missionNotion = await planningNotionRepository.findById(validated.missionId);
+    if (!missionNotion) {
       throw new DomainError(ErrorCode.MISSION_NOT_FOUND);
     }
 
@@ -39,27 +43,27 @@ export async function applyToMission(
       trainer.id
     );
 
-    // 5. Vérifier la conformité documentaire
-    const requiredDocTypes = await documentTypeRepository.listRequired();
-    const trainerDocs = await trainerDocumentRepository.listByTrainer(trainer.id);
-
-    const compliance = isTrainerCompliant({
-      requiredDocTypes,
-      trainerDocuments: trainerDocs,
-    });
-
-    // 6. Use-case : peut candidater ?
-    const { canApply, reason } = canApplyToMission({
-      mission,
-      existingApplication,
-      trainerIsCompliant: compliance.isCompliant,
-    });
-
-    if (!canApply) {
-      throw new DomainError(reason as ErrorCode);
+    if (existingApplication) {
+      throw new DomainError(ErrorCode.ALREADY_APPLIED);
     }
 
-    // 7. Créer la candidature
+    // 5. Pour l'instant, on skip la vérification de conformité documentaire (optionnel)
+    // const requiredDocTypes = await documentTypeRepository.listRequired();
+    // const trainerDocs = await trainerDocumentRepository.listByTrainer(trainer.id);
+    // const compliance = isTrainerCompliant({
+    //   requiredDocTypes,
+    //   trainerDocuments: trainerDocs,
+    // });
+
+    // 6. Pour l'instant, on autorise toujours la candidature
+    // const { canApply, reason } = canApplyToMission({
+    //   mission: missionNotion,
+    //   existingApplication,
+    //   trainerIsCompliant: compliance.isCompliant,
+    // });
+
+    // 7. Créer la candidature dans Supabase
+    // Note: missionId ici est l'ID Notion de la mission (pas l'ID Prisma Mission)
     const application = await applicationRepository.create({
       missionId: validated.missionId,
       trainerId: trainer.id,
@@ -67,7 +71,31 @@ export async function applyToMission(
       expectedRate: validated.expectedRate,
     });
 
-    // 8. Revalidate cache
+    // 8. Envoyer email à l'admin
+    const adminEmail = process.env.ADMIN_EMAIL || "admin@skool.com";
+    const applicationUrl = `${process.env.NEXT_PUBLIC_APP_URL}/admin/candidatures/${application.id}`;
+
+    await sendEmail({
+      to: adminEmail,
+      subject: `Nouvelle candidature : ${missionNotion.nom}`,
+      html: buildApplicationNotificationEmail({
+        trainerName: `${trainer.firstName} ${trainer.lastName}`,
+        trainerEmail: user.email,
+        missionTitle: missionNotion.nom,
+        missionDate: missionNotion.date ? format(missionNotion.date, "d MMMM yyyy", { locale: fr }) : "Date non définie",
+        coverNote: validated.coverNote,
+        applicationUrl,
+      }),
+    });
+
+    // 9. TODO: Créer une notification dans la DB pour l'admin
+    // await notificationRepository.create({
+    //   userId: ADMIN_USER_ID,
+    //   type: "NEW_APPLICATION",
+    //   payload: JSON.stringify({ applicationId: application.id }),
+    // });
+
+    // 10. Revalidate cache
     revalidateTag("applications");
 
     return {

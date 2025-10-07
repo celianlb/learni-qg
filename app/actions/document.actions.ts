@@ -1,13 +1,23 @@
 "use server";
 
-import { requireTrainerProfile } from "@/lib/auth";
+import { requireTrainerProfile, requireStaff } from "@/lib/auth";
 import { trainerDocumentRepository } from "@/data/repositories/document.repository";
 import { revalidatePath } from "next/cache";
 import { supabaseStorage } from "@/adapters/storage.supabase";
+import { z } from "zod";
 
 type ActionResult<T> =
   | { success: true; data: T }
   | { success: false; error: string };
+
+const ApproveDocumentSchema = z.object({
+  documentId: z.string(),
+});
+
+const RejectDocumentSchema = z.object({
+  documentId: z.string(),
+  reason: z.string().min(3, "Le motif doit contenir au moins 3 caractères"),
+});
 
 /**
  * Server Action : Upload d'un document
@@ -96,6 +106,52 @@ export async function deleteDocument(documentId: string): Promise<ActionResult<{
     return {
       success: false,
       error: "Erreur lors de la suppression"
+    };
+  }
+}
+
+/**
+ * Server Action : Valider un document (Admin)
+ */
+export async function approveDocument(input: unknown): Promise<ActionResult<void>> {
+  try {
+    await requireStaff();
+    const { documentId } = ApproveDocumentSchema.parse(input);
+
+    await trainerDocumentRepository.approve(documentId);
+
+    revalidatePath("/admin/documents");
+    revalidatePath(`/admin/documents/${documentId}`);
+
+    return { success: true, data: undefined };
+  } catch (error) {
+    console.error("Error approving document:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Erreur lors de la validation du document",
+    };
+  }
+}
+
+/**
+ * Server Action : Rejeter un document (Admin)
+ */
+export async function rejectDocument(input: unknown): Promise<ActionResult<void>> {
+  try {
+    await requireStaff();
+    const { documentId, reason } = RejectDocumentSchema.parse(input);
+
+    await trainerDocumentRepository.reject(documentId, reason);
+
+    revalidatePath("/admin/documents");
+    revalidatePath(`/admin/documents/${documentId}`);
+
+    return { success: true, data: undefined };
+  } catch (error) {
+    console.error("Error rejecting document:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Erreur lors du rejet du document",
     };
   }
 }

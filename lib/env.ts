@@ -1,4 +1,3 @@
-import "server-only";
 import { z } from "zod";
 
 const ServerEnv = z.object({
@@ -25,6 +24,9 @@ const ServerEnv = z.object({
 
   // Storage
   SUPABASE_STORAGE_BUCKET: z.string().default("skool-documents"),
+
+  // Notion
+  NOTION_API_KEY: z.string().min(1),
 });
 
 const parsed = ServerEnv.parse({
@@ -42,6 +44,7 @@ const parsed = ServerEnv.parse({
   NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
   SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
   SUPABASE_STORAGE_BUCKET: process.env.SUPABASE_STORAGE_BUCKET,
+  NOTION_API_KEY: process.env.NOTION_API_KEY,
 });
 
 /** URL DB "active" selon l'environnement (test prioritaire si dispo) */

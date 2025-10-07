@@ -1,9 +1,17 @@
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
-import { Calendar, MapPin, Euro, CheckCircle, Clock, XCircle, AlertCircle } from "lucide-react";
+import {
+  AlertCircle,
+  Calendar,
+  CheckCircle,
+  Clock,
+  Euro,
+  MapPin,
+  XCircle,
+} from "lucide-react";
 import Link from "next/link";
 
 type Application = {
@@ -77,12 +85,14 @@ export function ApplicationCard({ application }: Props) {
   const statusInfo = getStatusInfo(application.status);
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex-1">
-            <CardTitle className="text-lg">{application.mission.title}</CardTitle>
-            <p className="text-sm text-muted-foreground mt-1">
+    <Card className="w-fit">
+      <CardContent className="p-4">
+        <div className="flex items-start justify-between gap-4 mb-3">
+          <div className="flex-1 min-w-0">
+            <h3 className="font-semibold text-base truncate">
+              {application.mission.title}
+            </h3>
+            <p className="text-sm text-muted-foreground truncate">
               {application.mission.client}
             </p>
           </div>
@@ -93,81 +103,58 @@ export function ApplicationCard({ application }: Props) {
             </span>
           </Badge>
         </div>
-      </CardHeader>
 
-      <CardContent className="space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <Calendar className="h-4 w-4" />
+        <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground mb-3">
+          <div className="flex items-center gap-1.5">
+            <Calendar className="h-3.5 w-3.5" />
             <span>
-              {format(application.mission.startDate, "d MMM", { locale: fr })} -{" "}
-              {format(application.mission.endDate, "d MMM yyyy", { locale: fr })}
+              {format(application.mission.startDate, "d MMM yyyy", {
+                locale: fr,
+              })}
             </span>
           </div>
 
-          {application.mission.address && (
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <MapPin className="h-4 w-4" />
-              <span className="truncate">{application.mission.address}</span>
-            </div>
-          )}
-
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <Euro className="h-4 w-4" />
+          <div className="flex items-center gap-1.5">
+            <Euro className="h-3.5 w-3.5" />
             <span>
-              {application.mission.rate} {application.mission.currency} /{" "}
+              {application.mission.rate} EUR /{" "}
               {application.mission.rateType === "DAILY" ? "jour" : "heure"}
             </span>
           </div>
 
-          <div className="text-muted-foreground">
-            <span className="text-xs">
-              Candidature du {format(application.createdAt, "d MMMM yyyy", { locale: fr })}
-            </span>
-          </div>
+          {application.mission.address && (
+            <div className="flex items-center gap-1.5 col-span-2">
+              <MapPin className="h-3.5 w-3.5 flex-shrink-0" />
+              <span className="truncate">{application.mission.address}</span>
+            </div>
+          )}
         </div>
 
-        {application.mission.skills && application.mission.skills.length > 0 && (
-          <div className="flex flex-wrap gap-1">
-            {application.mission.skills.slice(0, 4).map((s) => (
-              <Badge key={s.skill.id} variant="outline" className="text-xs">
-                {s.skill.name}
-              </Badge>
-            ))}
-            {application.mission.skills.length > 4 && (
-              <Badge variant="outline" className="text-xs">
-                +{application.mission.skills.length - 4}
-              </Badge>
-            )}
+        {application.expectedRate && (
+          <div className="text-xs mb-3">
+            <span className="font-medium">Tarif demandé :</span>{" "}
+            <span className="text-muted-foreground">
+              {application.expectedRate} EUR
+            </span>
           </div>
         )}
 
         {application.coverNote && (
-          <div className="p-3 bg-muted rounded-md text-sm">
-            <p className="font-medium mb-1">Lettre de motivation :</p>
-            <p className="text-muted-foreground line-clamp-2">{application.coverNote}</p>
+          <div className="p-2 bg-muted rounded text-xs mb-3">
+            <p className="font-medium mb-0.5">Lettre de motivation :</p>
+            <p className="text-muted-foreground line-clamp-2">
+              {application.coverNote}
+            </p>
           </div>
         )}
 
-        {application.expectedRate && (
-          <div className="text-sm">
-            <span className="font-medium">Tarif demandé :</span>{" "}
-            <span className="text-muted-foreground">
-              {application.expectedRate} {application.mission.currency}
-            </span>
-          </div>
-        )}
-
-        <div className="flex gap-2">
-          <Button asChild variant="outline" size="sm" className="flex-1">
-            <Link href={`/missions/${application.mission.id}`}>Voir la mission</Link>
+        <div className="flex items-center justify-between pt-2 border-t">
+          <span className="text-xs text-muted-foreground">
+            {format(application.createdAt, "d MMM yyyy", { locale: fr })}
+          </span>
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/missions/${application.mission.id}`}>Voir</Link>
           </Button>
-
-          {application.status === "PENDING" && (
-            <Button variant="ghost" size="sm" className="text-red-600 hover:text-red-700">
-              Retirer
-            </Button>
-          )}
         </div>
       </CardContent>
     </Card>

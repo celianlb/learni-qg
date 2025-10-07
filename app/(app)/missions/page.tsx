@@ -1,32 +1,30 @@
-import { missionRepository } from "@/data/repositories/mission.repository";
-import { MissionCard } from "@/components/mission/MissionCard";
+import { planningNotionRepository } from "@/data/repositories/planning.notion.repository";
+import { MissionsPageClient } from "@/components/mission/MissionsPageClient";
 
 export default async function MissionsPage() {
-  const { missions } = await missionRepository.list({
-    status: "PUBLISHED",
-    page: 1,
-    limit: 20,
-  });
+  // Récupérer uniquement les missions sans formateur (optimisé avec filtre Notion)
+  const missionsDisponibles = await planningNotionRepository.findWithoutTrainer();
 
   return (
     <div className="container mx-auto py-6">
       <div className="mb-6">
         <h1 className="text-3xl font-bold">Missions disponibles</h1>
         <p className="text-muted-foreground mt-2">
-          Parcourez les formations et interventions disponibles
+          Formations sans formateur assigné (à partir d&apos;aujourd&apos;hui)
         </p>
       </div>
 
-      {missions.length === 0 ? (
-        <div className="text-center py-12 text-muted-foreground">
-          Aucune mission disponible pour le moment
+      {missionsDisponibles.length === 0 ? (
+        <div className="text-center py-12">
+          <div className="text-muted-foreground mb-2">
+            Aucune mission disponible pour le moment
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Toutes les formations à venir ont déjà un formateur assigné
+          </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {missions.map((mission) => (
-            <MissionCard key={mission.id} mission={mission} />
-          ))}
-        </div>
+        <MissionsPageClient initialMissions={missionsDisponibles} />
       )}
     </div>
   );

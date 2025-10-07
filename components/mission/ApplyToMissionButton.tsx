@@ -20,11 +20,11 @@ import { applyToMission } from "@/app/actions/application.actions";
 
 type Props = {
   missionId: string;
-  canApply: boolean;
+  canApply?: boolean;
   reason?: string;
 };
 
-export function ApplyToMissionButton({ missionId, canApply, reason }: Props) {
+export function ApplyToMissionButton({ missionId, canApply = true, reason }: Props) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);

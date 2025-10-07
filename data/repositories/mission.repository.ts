@@ -265,6 +265,83 @@ export class ApplicationRepository {
 
     return ApplicationSchema.parse(application);
   }
+
+  /**
+   * Accepte une candidature
+   */
+  async accept(id: string, reviewedBy: string): Promise<Application> {
+    const application = await prisma.application.update({
+      where: { id },
+      data: {
+        status: "ACCEPTED",
+        reviewedBy,
+        reviewedAt: new Date(),
+      },
+    });
+
+    return ApplicationSchema.parse(application);
+  }
+
+  /**
+   * Rejette une candidature avec motif
+   */
+  async reject(
+    id: string,
+    reviewedBy: string,
+    rejectionNote: string
+  ): Promise<Application> {
+    const application = await prisma.application.update({
+      where: { id },
+      data: {
+        status: "REJECTED",
+        reviewedBy,
+        reviewedAt: new Date(),
+        rejectionNote,
+      },
+    });
+
+    return ApplicationSchema.parse(application);
+  }
+
+  /**
+   * Liste toutes les candidatures en attente (pour admin)
+   */
+  async listPending(): Promise<ApplicationWithDetails[]> {
+    const applications = await prisma.application.findMany({
+      where: { status: "PENDING" },
+      include: {
+        trainer: {
+          include: {
+            user: {
+              select: { email: true },
+            },
+          },
+        },
+        mission: {
+          select: {
+            id: true,
+            title: true,
+            startDate: true,
+            endDate: true,
+          },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    return applications.map((app) =>
+      ApplicationWithDetailsSchema.parse({
+        ...app,
+        trainer: {
+          id: app.trainer.id,
+          firstName: app.trainer.firstName,
+          lastName: app.trainer.lastName,
+          email: app.trainer.user.email,
+          headline: app.trainer.headline,
+        },
+      })
+    );
+  }
 }
 
 // Singletons
